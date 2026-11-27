@@ -1,0 +1,113 @@
+// Alle Änderungen an den Küchen-Listen, einmal für beide Speicher (Demo und Firebase).
+// Datenmodell unter /kueche (wie auf dem Kindle):
+//   mep/<id>: text, erledigt, erstellt, erledigt_am, reihenfolge, geaendert
+//   posten: datum, eintraege/<id>: posten, person, reihenfolge
+//   stamm/posten/<id>: name, reihenfolge;  stamm/personen/<id>: name
+// «geaendert» setzt jede Änderung eines Punkts: Daran erkennt der Kindle, dass ein altes Häkchen von ihm
+// nicht mehr gilt, weil der Punkt hier inzwischen geändert wurde.
+import { nachReihenfolge, tausch } from './logik.js';
+
+const ARTEN = ['posten', 'personen'];
+
+export function erzeugeKueche(b) {
+  const stand = () => b.stand() ?? {};
+  const naechste = objekt => Math.max(0, ...nachReihenfolge(objekt).map(e => Number(e.reihenfolge) || 0)) + 1;
+  const pruefeArt = art => { if (!ARTEN.includes(art)) throw new Error(`Unbekannte Liste: ${art}`); };
+
+  const verschiebe = async (pfad, objekt, id, richtung) => {
+    const neu = tausch(nachReihenfolge(objekt), id, richtung);
+    if (!neu) return;
+    await b.aktualisiere(Object.fromEntries(neu.map(e => [`${pfad}/${e.id}/reihenfolge`, e.reihenfolge])));
+  };
+
+  return {
+    demo: Boolean(b.demo),
+    stand,
+    beobachte: (cb, fehler) => b.beobachte(s => cb(s ?? {}), fehler),
+    anmelden: (email, passwort) => b.anmelden(email, passwort),
+    abmelden: () => b.abmelden(),
+    beobachteAnmeldung: cb => b.beobachteAnmeldung(cb),
+
+    mep: {
+      async hinzufuegen(texte) {
+        const basis = Date.now();
+        const aenderungen = {};
+        texte.forEach((text, i) => {
+          aenderungen[`mep/${b.neueId()}`] = {
+            text, erledigt: false, erstellt: b.zeit(), reihenfolge: basis + i, geaendert: b.zeit(),
+          };
+        });
+        if (Object.keys(aenderungen).length) await b.aktualisiere(aenderungen);
+      },
+      async setzeErledigt(id, wert) {
+        await b.aktualisiere({
+          [`mep/${id}/erledigt`]: Boolean(wert),
+          [`mep/${id}/erledigt_am`]: wert ? b.zeit() : null,
+          [`mep/${id}/geaendert`]: b.zeit(),
+        });
+      },
+      async aendereText(id, text) {
+        const sauber = String(text ?? '').replace(/\s+/g, ' ').trim();
+        if (!sauber) return this.loeschen(id);
+        await b.aktualisiere({ [`mep/${id}/text`]: sauber, [`mep/${id}/geaendert`]: b.zeit() });
+      },
+      async loeschen(id) {
+        await b.aktualisiere({ [`mep/${id}`]: null });
+      },
+      async erledigteLoeschen() {
+        const weg = Object.entries(stand().mep ?? {}).filter(([, p]) => p?.erledigt).map(([id]) => [`mep/${id}`, null]);
+        if (weg.length) await b.aktualisiere(Object.fromEntries(weg));
+      },
+    },
+
+    posten: {
+      async setzeDatum(iso) {
+        await b.aktualisiere({ 'posten/datum': iso || null });
+      },
+      async hinzufuegen({ posten = '', person = '' } = {}) {
+        await b.aktualisiere({
+          [`posten/eintraege/${b.neueId()}`]: { posten, person, reihenfolge: naechste(stand().posten?.eintraege) },
+        });
+      },
+      async aendere(id, teil) {
+        const aenderungen = {};
+        for (const feld of ['posten', 'person']) {
+          if (feld in teil) aenderungen[`posten/eintraege/${id}/${feld}`] = String(teil[feld] ?? '').trim();
+        }
+        if (Object.keys(aenderungen).length) await b.aktualisiere(aenderungen);
+      },
+      async loeschen(id) {
+        await b.aktualisiere({ [`posten/eintraege/${id}`]: null });
+      },
+      async verschiebe(id, richtung) {
+        await verschiebe('posten/eintraege', stand().posten?.eintraege, id, richtung);
+      },
+      async leeren() {
+        await b.aktualisiere({ 'posten/eintraege': null });
+      },
+    },
+
+    stamm: {
+      async hinzufuegen(art, name) {
+        pruefeArt(art);
+        const sauber = String(name ?? '').trim();
+        if (!sauber) return;
+        const eintrag = art === 'posten' ? { name: sauber, reihenfolge: naechste(stand().stamm?.posten) } : { name: sauber };
+        await b.aktualisiere({ [`stamm/${art}/${b.neueId()}`]: eintrag });
+      },
+      async umbenennen(art, id, name) {
+        pruefeArt(art);
+        const sauber = String(name ?? '').trim();
+        if (!sauber) return this.loeschen(art, id);
+        await b.aktualisiere({ [`stamm/${art}/${id}/name`]: sauber });
+      },
+      async loeschen(art, id) {
+        pruefeArt(art);
+        await b.aktualisiere({ [`stamm/${art}/${id}`]: null });
+      },
+      async verschiebe(id, richtung) {
+        await verschiebe('stamm/posten', stand().stamm?.posten, id, richtung);
+      },
+    },
+  };
+}

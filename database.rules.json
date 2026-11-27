@@ -3,8 +3,8 @@
     ".read": false,
     ".write": false,
     "kueche": {
-      ".read": "auth != null && auth.uid === 'MICHAELS_UID'",
-      ".write": "auth != null && auth.uid === 'MICHAELS_UID'",
+      ".read": "auth != null && auth.uid === 'SIiJGX6rC5TDCOEV1DLVIRzcb5K2'",
+      ".write": "auth != null && auth.uid === 'SIiJGX6rC5TDCOEV1DLVIRzcb5K2'",
       "mep": {
         "$id": {
           ".validate": "newData.child('text').isString() && newData.child('text').val().length > 0"

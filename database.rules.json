@@ -1,0 +1,15 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "kueche": {
+      ".read": "auth != null && auth.uid === 'MICHAELS_UID'",
+      ".write": "auth != null && auth.uid === 'MICHAELS_UID'",
+      "mep": {
+        "$id": {
+          ".validate": "newData.child('text').isString() && newData.child('text').val().length > 0"
+        }
+      }
+    }
+  }
+}

@@ -68,11 +68,26 @@ textarea { resize: vertical; }
 .liste li input[type="text"] { flex: 1; min-width: 0; }
 .liste .leer { color: var(--leise); border-bottom: none; }
 
+/* Posten-Kürzel als Abzeichen (Auswahl) */
+select { font: inherit; color: inherit; min-height: var(--gross); border: 1px solid var(--linie); border-radius: 8px; background: #fff; padding: 0 8px; }
+select.abzeichen {
+  flex: none; min-width: 64px; max-width: 120px; font-weight: 600; text-align: center;
+  color: var(--akzent); border-color: var(--akzent); border-radius: 999px; padding: 0 10px;
+}
+select.abzeichen.leer { color: var(--leise); border-color: var(--linie); font-weight: 400; }
+.liste li.erledigt select.abzeichen { opacity: .55; }
+#mep-posten { flex: none; max-width: 170px; }
+input.kuerzel { flex: 0 0 72px !important; width: 72px; text-transform: uppercase; text-align: center; }
+#brigade { margin-top: 4px; }
+
 .datum { display: grid; gap: 4px; max-width: 240px; }
 .knopfreihe { display: flex; gap: 8px; flex-wrap: wrap; }
 .spalten { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 @media (max-width: 560px) {
   .spalten { grid-template-columns: 1fr; gap: 0; }
+  #mep-form { flex-wrap: wrap; }
+  #mep-form textarea { flex: 1 1 100%; }
+  #mep-form select { flex: 1 1 auto; max-width: none; }
   .posten-zeile { flex-wrap: wrap; padding: 8px 0; }
   .liste li.posten-zeile input[type="text"] { flex: 1 1 calc(50% - 4px); }
   .posten-zeile .symbol:first-of-type { margin-left: auto; }

@@ -34,7 +34,8 @@
 
       <div data-inhalt="mep">
         <form id="mep-form" class="eingabe">
-          <textarea id="mep-neu" rows="2" placeholder="z. B. Suppe kochen" title="Enter fügt hinzu. Mehrere Zeilen ergeben mehrere Punkte."></textarea>
+          <textarea id="mep-neu" rows="2" placeholder="z. B. Risotto" title="Enter fügt hinzu. Mehrere Zeilen ergeben mehrere Punkte."></textarea>
+          <select id="mep-posten" aria-label="Posten für neue Punkte" title="Posten für neue Punkte"></select>
           <button type="submit">Hinzufügen</button>
         </form>
         <p class="zaehler" id="mep-zaehler"></p>
@@ -59,10 +60,12 @@
           <div>
             <h2>Posten</h2>
             <form class="eingabe klein" data-stamm-form="posten">
-              <input type="text" placeholder="z. B. Warm" aria-label="Neuer Posten">
+              <input type="text" placeholder="z. B. Entremetier" aria-label="Neuer Posten">
+              <input type="text" class="kuerzel" placeholder="E" maxlength="4" aria-label="Kürzel">
               <button type="submit">+</button>
             </form>
             <ul class="liste" id="stamm-posten"></ul>
+            <button type="button" class="leise" id="brigade">Brigade-Posten einfügen (KC, KS, G, SC, E, K, MP)</button>
           </div>
           <div>
             <h2>Personen</h2>

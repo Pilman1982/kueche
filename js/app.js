@@ -1,6 +1,6 @@
 // Oberfläche der Küchen-Webseite. Daten werden immer über textContent bzw. value eingesetzt, nie als HTML.
 import { erzeugeSpeicher } from './speicher.js';
-import { datumText, mepSortiert, morgenIso, nachReihenfolge, texteAusEingabe } from './logik.js';
+import { datumText, mepSortiert, morgenIso, nachReihenfolge, postenAuswahl, texteAusEingabe } from './logik.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, eigenschaften = {}, ...kinder) => {
@@ -50,8 +50,21 @@ function textFeld(wert, schluessel, speichern, label) {
 
 const symbolKnopf = (text, label, f) => el('button', { type: 'button', className: 'symbol', textContent: text, ariaLabel: label, title: label, onclick: () => sicher(f) });
 
+// Auswahl der Posten-Kürzel (leer = ohne Posten); ein Kürzel, das nicht mehr in der Liste steht, bleibt wählbar
+function postenOptionen(gewaehlt, leerText, kurz = false) {
+  const liste = postenAuswahl(stand.stamm?.posten);
+  if (gewaehlt && !liste.some(p => p.kuerzel === gewaehlt)) liste.push({ kuerzel: gewaehlt, name: '' });
+  return [el('option', { value: '', textContent: leerText }),
+    ...liste.map(p => el('option', { value: p.kuerzel, title: p.name, selected: p.kuerzel === gewaehlt,
+      textContent: p.name && !kurz ? `${p.kuerzel} · ${p.name}` : p.kuerzel }))];
+}
+
 // ---------- Mise en place ----------
 function zeichneMep() {
+  const wahl = $('mep-posten');
+  const bisher = wahl.value;
+  wahl.replaceChildren(...postenOptionen(bisher, 'Posten'));
+  wahl.value = bisher;
   const liste = $('mep-liste');
   const punkte = mepSortiert(stand.mep);
   const offen = punkte.filter(p => !p.erledigt).length;
@@ -69,7 +82,11 @@ function zeichneMep() {
     };
     text.addEventListener('click', bearbeiten);
     text.addEventListener('keydown', e => { if (e.key === 'Enter') bearbeiten(); });
-    li.append(kaestchen, text, symbolKnopf('✕', `${p.text} löschen`, () => k.mep.loeschen(p.id)));
+    const posten = el('select', { className: 'abzeichen', ariaLabel: `Posten für ${p.text}`, title: 'Posten',
+      onchange: e => sicher(() => k.mep.setzePosten(p.id, e.target.value)) }, ...postenOptionen(p.posten ?? '', '–', true));
+    posten.value = p.posten ?? '';
+    posten.classList.toggle('leer', !p.posten);
+    li.append(kaestchen, text, posten, symbolKnopf('✕', `${p.text} löschen`, () => k.mep.loeschen(p.id)));
     return li;
   }));
   if (!punkte.length) liste.append(el('li', { className: 'leer', textContent: 'Nichts zu tun.' }));
@@ -81,7 +98,7 @@ function mepHinzufuegen() {
   const texte = texteAusEingabe(feld.value);
   if (!texte.length) return;
   feld.value = '';
-  sicher(() => k.mep.hinzufuegen(texte));
+  sicher(() => k.mep.hinzufuegen(texte, $('mep-posten').value));
 }
 
 // ---------- Posten ----------
@@ -119,6 +136,11 @@ function zeichneStamm() {
     $(`stamm-${art}`).replaceChildren(...eintraege.map((e, i) => {
       const li = el('li', {}, textFeld(e.name, `stamm-${art}-${e.id}`, wert => k.stamm.umbenennen(art, e.id, wert), 'Name'));
       if (art === 'posten') {
+        const kurz = textFeld(e.kuerzel ?? '', `stamm-kuerzel-${e.id}`, wert => k.stamm.setzeKuerzel(e.id, wert), 'Kürzel');
+        kurz.className = 'kuerzel';
+        kurz.placeholder = 'Kürzel';
+        kurz.maxLength = 4;
+        li.append(kurz);
         const hoch = symbolKnopf('↑', 'Nach oben', () => k.stamm.verschiebe(e.id, -1));
         const runter = symbolKnopf('↓', 'Nach unten', () => k.stamm.verschiebe(e.id, 1));
         hoch.disabled = i === 0;
@@ -179,12 +201,15 @@ function verbinden() {
   for (const form of document.querySelectorAll('[data-stamm-form]')) {
     form.addEventListener('submit', e => {
       e.preventDefault();
-      const feld = form.querySelector('input');
+      const [feld, kurz] = form.querySelectorAll('input');
       const name = feld.value;
+      const kuerzel = kurz?.value ?? '';
       feld.value = '';
-      sicher(() => k.stamm.hinzufuegen(form.dataset.stammForm, name));
+      if (kurz) kurz.value = '';
+      sicher(() => k.stamm.hinzufuegen(form.dataset.stammForm, name, kuerzel));
     });
   }
+  $('brigade').addEventListener('click', () => sicher(() => k.stamm.brigadeEinfuegen()));
   $('anmelde-form').addEventListener('submit', async e => {
     e.preventDefault();
     $('anmelde-fehler').textContent = '';

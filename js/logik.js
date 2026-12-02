@@ -26,6 +26,11 @@ export function mepSortiert(mep) {
   return [...liste.filter(p => !p.erledigt), ...liste.filter(p => p.erledigt)];
 }
 
+/** Posten mit Kürzel für die Auswahl beim Eintragen: [{kuerzel, name}] in der Reihenfolge der Auswahlliste. */
+export function postenAuswahl(stammPosten) {
+  return nachReihenfolge(stammPosten).filter(p => p.kuerzel).map(p => ({ kuerzel: p.kuerzel, name: p.name }));
+}
+
 const zweistellig = n => String(n).padStart(2, '0');
 
 /** Datum des nächsten Tags als «YYYY-MM-DD» in Ortszeit. */

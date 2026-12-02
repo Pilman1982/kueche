@@ -117,3 +117,41 @@ test('Demo behält Daten über Neuladen', async () => {
   const zweite = erzeugeKueche(demoBackend(speicher));
   assert.equal(Object.values(zweite.stand().mep)[0].text, 'A');
 });
+
+test('Punkte mit Posten-Kürzel hinzufügen', async () => {
+  const { k } = neu();
+  await k.mep.hinzufuegen(['Risotto', 'Brot'], 'E');
+  await k.mep.hinzufuegen(['Salat']);
+  const nachText = Object.fromEntries(punkte(k).map(([, p]) => [p.text, p.posten]));
+  assert.deepEqual(nachText, { Risotto: 'E', Brot: 'E', Salat: undefined });
+});
+
+test('Posten eines Punkts ändern, ohne geaendert zu setzen', async () => {
+  const { k } = neu();
+  await k.mep.hinzufuegen(['Risotto']);
+  const [id, vorher] = punkte(k)[0];
+  await k.mep.setzePosten(id, 'SC');
+  assert.equal(k.stand().mep[id].posten, 'SC');
+  assert.equal(k.stand().mep[id].geaendert, vorher.geaendert);
+  await k.mep.setzePosten(id, '');
+  assert.equal(k.stand().mep[id].posten, undefined);
+});
+
+test('Posten der Auswahlliste mit Kürzel', async () => {
+  const { k } = neu();
+  await k.stamm.hinzufuegen('posten', 'Saucier', ' sc ');
+  const [id, p] = Object.entries(k.stand().stamm.posten)[0];
+  assert.equal(p.kuerzel, 'SC');
+  await k.stamm.setzeKuerzel(id, 'S');
+  assert.equal(k.stand().stamm.posten[id].kuerzel, 'S');
+});
+
+test('Brigade-Posten einfügen, ohne Doppelte', async () => {
+  const { k } = neu();
+  await k.stamm.hinzufuegen('posten', 'Saucier');
+  await k.stamm.brigadeEinfuegen();
+  await k.stamm.brigadeEinfuegen();
+  const liste = Object.values(k.stand().stamm.posten).sort((a, b) => a.reihenfolge - b.reihenfolge);
+  assert.deepEqual(liste.map(p => `${p.name}:${p.kuerzel ?? ''}`),
+    ['Saucier:SC', 'Küchenchef:KC', 'Sous-Chef:KS', 'Garde-manger:G', 'Entremetier:E', 'Cleaning:K', 'Michael:MP']);
+});

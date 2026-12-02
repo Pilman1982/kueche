@@ -1,13 +1,26 @@
 // Alle Änderungen an den Küchen-Listen, einmal für beide Speicher (Demo und Firebase).
 // Datenmodell unter /kueche (wie auf dem Kindle):
-//   mep/<id>: text, erledigt, erstellt, erledigt_am, reihenfolge, geaendert
+//   mep/<id>: text, erledigt, erstellt, erledigt_am, reihenfolge, geaendert, posten (Kürzel, z. B. «E»)
 //   posten: datum, eintraege/<id>: posten, person, reihenfolge
-//   stamm/posten/<id>: name, reihenfolge;  stamm/personen/<id>: name
+//   stamm/posten/<id>: name, kuerzel, reihenfolge;  stamm/personen/<id>: name
 // «geaendert» setzt jede Änderung eines Punkts: Daran erkennt der Kindle, dass ein altes Häkchen von ihm
 // nicht mehr gilt, weil der Punkt hier inzwischen geändert wurde.
 import { nachReihenfolge, tausch } from './logik.js';
 
 const ARTEN = ['posten', 'personen'];
+
+/** Michaels Brigade (2.12.2026): Name und Kürzel. */
+export const BRIGADE = [
+  { name: 'Küchenchef', kuerzel: 'KC' },
+  { name: 'Sous-Chef', kuerzel: 'KS' },
+  { name: 'Garde-manger', kuerzel: 'G' },
+  { name: 'Saucier', kuerzel: 'SC' },
+  { name: 'Entremetier', kuerzel: 'E' },
+  { name: 'Cleaning', kuerzel: 'K' },
+  { name: 'Michael', kuerzel: 'MP' },
+];
+
+const kuerzel = text => String(text ?? '').replace(/\s+/g, '').toUpperCase().slice(0, 4);
 
 export function erzeugeKueche(b) {
   const stand = () => b.stand() ?? {};
@@ -29,12 +42,14 @@ export function erzeugeKueche(b) {
     beobachteAnmeldung: cb => b.beobachteAnmeldung(cb),
 
     mep: {
-      async hinzufuegen(texte) {
+      async hinzufuegen(texte, posten = '') {
         const basis = Date.now();
         const aenderungen = {};
+        const k = kuerzel(posten);
         texte.forEach((text, i) => {
           aenderungen[`mep/${b.neueId()}`] = {
             text, erledigt: false, erstellt: b.zeit(), reihenfolge: basis + i, geaendert: b.zeit(),
+            ...(k ? { posten: k } : {}),
           };
         });
         if (Object.keys(aenderungen).length) await b.aktualisiere(aenderungen);
@@ -50,6 +65,10 @@ export function erzeugeKueche(b) {
         const sauber = String(text ?? '').replace(/\s+/g, ' ').trim();
         if (!sauber) return this.loeschen(id);
         await b.aktualisiere({ [`mep/${id}/text`]: sauber, [`mep/${id}/geaendert`]: b.zeit() });
+      },
+      // Posten ändern ohne «geaendert»: Ein Häkchen, das der Kindle offline gesetzt hat, bleibt dann gültig
+      async setzePosten(id, posten) {
+        await b.aktualisiere({ [`mep/${id}/posten`]: kuerzel(posten) || null });
       },
       async loeschen(id) {
         await b.aktualisiere({ [`mep/${id}`]: null });
@@ -88,11 +107,14 @@ export function erzeugeKueche(b) {
     },
 
     stamm: {
-      async hinzufuegen(art, name) {
+      async hinzufuegen(art, name, kurz = '') {
         pruefeArt(art);
         const sauber = String(name ?? '').trim();
         if (!sauber) return;
-        const eintrag = art === 'posten' ? { name: sauber, reihenfolge: naechste(stand().stamm?.posten) } : { name: sauber };
+        const k = kuerzel(kurz);
+        const eintrag = art === 'posten'
+          ? { name: sauber, reihenfolge: naechste(stand().stamm?.posten), ...(k ? { kuerzel: k } : {}) }
+          : { name: sauber };
         await b.aktualisiere({ [`stamm/${art}/${b.neueId()}`]: eintrag });
       },
       async umbenennen(art, id, name) {
@@ -107,6 +129,24 @@ export function erzeugeKueche(b) {
       },
       async verschiebe(id, richtung) {
         await verschiebe('stamm/posten', stand().stamm?.posten, id, richtung);
+      },
+      async setzeKuerzel(id, kurz) {
+        await b.aktualisiere({ [`stamm/posten/${id}/kuerzel`]: kuerzel(kurz) || null });
+      },
+      // Fehlende Brigade-Posten anhängen; vorhandene (gleicher Name) bekommen ihr Kürzel, falls es fehlt
+      async brigadeEinfuegen() {
+        const vorhanden = nachReihenfolge(stand().stamm?.posten);
+        let reihe = naechste(stand().stamm?.posten);
+        const aenderungen = {};
+        for (const p of BRIGADE) {
+          const gleich = vorhanden.find(v => String(v.name).trim().toLowerCase() === p.name.toLowerCase());
+          if (gleich) {
+            if (!gleich.kuerzel) aenderungen[`stamm/posten/${gleich.id}/kuerzel`] = p.kuerzel;
+          } else {
+            aenderungen[`stamm/posten/${b.neueId()}`] = { name: p.name, kuerzel: p.kuerzel, reihenfolge: reihe++ };
+          }
+        }
+        if (Object.keys(aenderungen).length) await b.aktualisiere(aenderungen);
       },
     },
   };

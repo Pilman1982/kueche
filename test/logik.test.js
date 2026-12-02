@@ -33,3 +33,9 @@ test('tausch bei gleicher Reihenfolge', () => {
   assert.deepEqual(tausch([{ id: 'x', reihenfolge: 5 }, { id: 'y', reihenfolge: 5 }], 'x', 1),
     [{ id: 'x', reihenfolge: 6 }, { id: 'y', reihenfolge: 5 }]);
 });
+
+test('Postenliste mit Kürzel für die Auswahl', async () => {
+  const { postenAuswahl } = await import('../js/logik.js');
+  assert.deepEqual(postenAuswahl({ a: { name: 'Saucier', kuerzel: 'SC', reihenfolge: 2 }, b: { name: 'Küchenchef', kuerzel: 'KC', reihenfolge: 1 }, c: { name: 'Ohne', reihenfolge: 3 } }),
+    [{ kuerzel: 'KC', name: 'Küchenchef' }, { kuerzel: 'SC', name: 'Saucier' }]);
+});

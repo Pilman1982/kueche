@@ -5,7 +5,7 @@
 //   stamm/posten/<id>: name, kuerzel, reihenfolge;  stamm/personen/<id>: name
 // «geaendert» setzt jede Änderung eines Punkts: Daran erkennt der Kindle, dass ein altes Häkchen von ihm
 // nicht mehr gilt, weil der Punkt hier inzwischen geändert wurde.
-import { nachReihenfolge, tausch } from './logik.js';
+import { menueText, nachReihenfolge, tausch } from './logik.js?v=202612050918';
 
 const ARTEN = ['posten', 'personen'];
 
@@ -150,25 +150,17 @@ export function erzeugeKueche(b) {
       },
     },
 
-    // Menü: menue/<YYYY-MM-DD>/text
+    // Menü: menue/<YYYY-MM-DD>/text; leerer Text löscht den Tag; aufraeumenVor löscht ältere Tage
     menue: {
-      // tage: { 'YYYY-MM-DD': text }; aufraeumenVor: Tage davor werden gelöscht (optional)
-      async speichere(tage, aufraeumenVor) {
+      async setzeTag(tag, text, aufraeumenVor) {
+        pruefeTag(tag);
+        const sauber = menueText(text);
         const aenderungen = {};
         if (aufraeumenVor) {
-          for (const tag of Object.keys(stand().menue ?? {})) if (tag < aufraeumenVor) aenderungen[`menue/${tag}`] = null;
+          for (const alt of Object.keys(stand().menue ?? {})) if (alt < aufraeumenVor) aenderungen[`menue/${alt}`] = null;
         }
-        for (const [tag, text] of Object.entries(tage)) {
-          pruefeTag(tag);
-          const sauber = String(text ?? '').trim();
-          aenderungen[`menue/${tag}`] = sauber ? { text: sauber } : null;
-        }
-        if (Object.keys(aenderungen).length) await b.aktualisiere(aenderungen);
-      },
-      async setzeTag(tag, text) {
-        pruefeTag(tag);
-        const sauber = String(text ?? '').trim();
-        await b.aktualisiere({ [`menue/${tag}`]: sauber ? { text: sauber } : null });
+        aenderungen[`menue/${tag}`] = sauber ? { text: sauber } : null;
+        await b.aktualisiere(aenderungen);
       },
     },
   };

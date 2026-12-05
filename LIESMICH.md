@@ -11,7 +11,10 @@ Eine einfache Webseite, auf der Michael am PC oder Handy die Mise-en-place-Liste
 - `js/config.js`: Angaben zum Firebase-Projekt. Solange dort `PLATZHALTER` steht, läuft die Seite im Demo-Modus.
 - `database.rules.json`: Regeln der Datenbank (Vorlage; in der Firebase-Konsole von Hand veröffentlichen).
 
-Daten unter `/kueche`: `mep/<id>` (text, erledigt, erstellt, erledigt_am, reihenfolge, geaendert), `posten` (datum, eintraege/<id>: posten, person, reihenfolge), `stamm/posten/<id>` (name, reihenfolge), `stamm/personen/<id>` (name). Jede Änderung eines Punkts setzt `geaendert`; daran erkennt der Kindle, dass ein altes Häkchen von ihm nicht mehr gilt.
+Daten unter `/kueche`: `mep/<id>` (text, erledigt, erstellt, erledigt_am, reihenfolge, geaendert, posten = Kürzel), `menue/<YYYY-MM-DD>` (text), `posten` (datum, eintraege/<id>: posten, person, reihenfolge), `stamm/posten/<id>` (name, reihenfolge), `stamm/personen/<id>` (name). Jede Änderung eines Punkts setzt `geaendert`; daran erkennt der Kindle, dass ein altes Häkchen von ihm nicht mehr gilt.
+
+## Veröffentlichen
+Vor jedem Push `node werkzeug/version.mjs` ausführen: Es setzt eine neue Versionsnummer (`?v=…`) in `index.html` und an alle eigenen Importe. So mischt kein Browser alte und neue Dateien (GitHub Pages speichert Dateien 10 Minuten zwischen). Der Test `test/version.test.js` prüft, dass überall dieselbe Nummer steht.
 
 ## Ausprobieren und testen
 - Tests: `npm test`

@@ -1,6 +1,6 @@
 // Oberfläche der Küchen-Webseite. Daten werden immer über textContent bzw. value eingesetzt, nie als HTML.
-import { erzeugeSpeicher } from './speicher.js';
-import { aufraeumenVor, datumText, menueAufteilen, mepSortiert, morgenIso, nachReihenfolge, planTage, postenAuswahl, standardMontag, texteAusEingabe } from './logik.js';
+import { erzeugeSpeicher } from './speicher.js?v=202612050918';
+import { aufraeumenVor, datumText, menueTage, menueText, mepSortiert, morgenIso, nachReihenfolge, naechsterKochtag, postenAuswahl, texteAusEingabe } from './logik.js?v=202612050918';
 
 const $ = id => document.getElementById(id);
 const el = (tag, eigenschaften = {}, ...kinder) => {
@@ -154,38 +154,83 @@ function zeichneStamm() {
 }
 
 // ---------- Menü ----------
-function zeichneMenue() {
-  if (!$('menue-montag').value) $('menue-montag').value = standardMontag();
-  const montag = $('menue-montag').value;
-  const tage = planTage(montag);
-  $('menue-tage').replaceChildren(...tage.map((tag, i) => {
-    const feld = el('textarea', { rows: 3, value: stand.menue?.[tag]?.text ?? '', ariaLabel: `Menü ${datumText(tag)}`,
-      placeholder: 'kein Menü', dataset: { schluessel: `menue-${tag}` } });
-    let alt = feld.value;
-    feld.addEventListener('change', () => {
-      if (feld.value.trim() === alt.trim()) return;
-      alt = feld.value;
-      sicher(() => k.menue.setzeTag(tag, feld.value));
-    });
-    const kopf = el('h3', { textContent: datumText(tag) });
-    const box = el('div', { className: 'menue-tag' }, kopf, feld);
-    return i === 4 ? [el('p', { className: 'zaehler', textContent: 'Nächste Woche' }), box] : [box];
-  }).flat());
+// Ein Tag ist gewählt; sein Text steht im grossen Feld. Speichern schreibt nur diesen Tag und geht zum nächsten.
+let menueTag = null;
+let menueGeladen = null; // Text des gewählten Tags, wie er gespeichert ist (für «ungespeichert?»)
+
+const tagKurz = tag => datumText(tag).replace(/^(\S{2})\S*, (\d+\.\d+\.)\d+$/, '$1 $2');
+const menueGespeichert = tag => stand.menue?.[tag]?.text ?? '';
+const menueGeaendert = () => menueText($('menue-text').value) !== menueText(menueGeladen ?? '');
+
+function menueStatus(text, warnung = false) {
+  $('menue-status').textContent = text;
+  $('menue-status').classList.toggle('warnung', warnung);
 }
 
-function menueEinfuegen() {
-  const montag = $('menue-montag').value || standardMontag();
-  const { tage, ohneTag } = menueAufteilen($('menue-text').value, montag);
-  const anzahl = Object.keys(tage).length;
-  if (!anzahl) {
-    $('menue-hinweis').textContent = 'Keinen Wochentag gefunden. Jeder Tag braucht eine eigene Zeile wie «Montag» oder «Di 9.12.».';
-    return;
+function waehleMenueTag(tag) {
+  if (tag === menueTag) return true;
+  if (menueTag && menueGeaendert() && !confirm(`Das Menü für ${datumText(menueTag)} ist nicht gespeichert. Änderungen verwerfen?`)) {
+    $('menue-tag').value = menueTag;
+    return false;
   }
+  menueTag = tag;
+  menueGeladen = menueGespeichert(tag);
+  $('menue-text').value = menueGeladen;
+  menueStatus('');
+  zeichneMenue();
+  return true;
+}
+
+function zeichneMenue() {
+  const tage = menueTage();
+  if (!menueTag || !tage.includes(menueTag)) {
+    menueTag = naechsterKochtag(tage);
+    menueGeladen = menueGespeichert(menueTag);
+    $('menue-text').value = menueGeladen;
+  } else if (!menueGeaendert() && menueGespeichert(menueTag) !== menueGeladen) {
+    // Unverändert, aber anderswo gespeichert (z. B. zweites Gerät): neuen Stand übernehmen
+    menueGeladen = menueGespeichert(menueTag);
+    $('menue-text').value = menueGeladen;
+  }
+  // Auswahl, nach Wochen gruppiert; ✓ = Menü vorhanden
+  const wochen = [];
+  tage.forEach((tag, i) => {
+    if (i % 4 === 0) wochen.push(el('optgroup', { label: `Woche ab ${tagKurz(tag)}` }));
+    wochen[wochen.length - 1].append(el('option', { value: tag, selected: tag === menueTag,
+      textContent: `${datumText(tag)}${menueGespeichert(tag) ? '  ✓' : ''}` }));
+  });
+  $('menue-tag').replaceChildren(...wochen);
+  $('menue-tag').value = menueTag;
+  $('menue-loeschen').disabled = !menueGespeichert(menueTag);
+  // Übersicht
+  const zeilen = [];
+  tage.forEach((tag, i) => {
+    if (i % 4 === 0) zeilen.push(el('li', { className: 'woche', textContent: `Woche ab ${tagKurz(tag)}` }));
+    const text = menueGespeichert(tag);
+    zeilen.push(el('li', {}, el('button', { type: 'button', className: tag === menueTag ? 'aktiv' : '',
+      onclick: () => { if (waehleMenueTag(tag)) $('menue-text').focus(); } },
+    el('span', { className: 'tag', textContent: tagKurz(tag) }),
+    el('span', { className: text ? 'vorschau' : 'vorschau leer', textContent: text || 'noch kein Menü' }))));
+  });
+  $('menue-uebersicht').replaceChildren(...zeilen);
+}
+
+function menueSpeichern() {
+  const tag = menueTag;
+  const text = $('menue-text').value;
   sicher(async () => {
-    await k.menue.speichere(tage, aufraeumenVor());
-    $('menue-text').value = '';
-    const liste = Object.keys(tage).sort().map(t => datumText(t).replace(/^(\S{2})\S*, (\d+\.\d+\.)\d+$/, '$1 $2')).join(', ');
-    $('menue-hinweis').textContent = `Gespeichert: ${liste}` + (ohneTag ? ` Nicht übernommen (vor dem ersten Wochentag): «${ohneTag.split('\n')[0]}…»` : '');
+    await k.menue.setzeTag(tag, text, aufraeumenVor());
+    menueGeladen = menueText(text);
+    const tage = menueTage();
+    const naechster = tage[tage.indexOf(tag) + 1];
+    if (menueText(text) && naechster) {
+      waehleMenueTag(naechster);
+      menueStatus(`✓ ${tagKurz(tag)} gespeichert · weiter mit ${tagKurz(naechster)}`);
+      $('menue-text').focus();
+    } else {
+      zeichneMenue();
+      menueStatus(menueText(text) ? `✓ ${tagKurz(tag)} gespeichert` : `${tagKurz(tag)}: Menü gelöscht`);
+    }
   });
 }
 
@@ -219,8 +264,16 @@ function angemeldet(ja) {
 function verbinden() {
   for (const knopf of document.querySelectorAll('[data-reiter]')) knopf.addEventListener('click', () => zeigeReiter(knopf.dataset.reiter));
   $('mep-form').addEventListener('submit', e => { e.preventDefault(); mepHinzufuegen(); });
-  $('menue-form').addEventListener('submit', e => { e.preventDefault(); menueEinfuegen(); });
-  $('menue-montag').addEventListener('change', () => zeichneMenue());
+  $('menue-tag').addEventListener('change', e => waehleMenueTag(e.target.value));
+  $('menue-speichern').addEventListener('click', menueSpeichern);
+  $('menue-text').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); menueSpeichern(); }
+  });
+  $('menue-text').addEventListener('input', () => { if (menueGeaendert()) menueStatus('nicht gespeichert', true); });
+  $('menue-loeschen').addEventListener('click', () => {
+    if (confirm(`Menü für ${datumText(menueTag)} löschen?`)) { $('menue-text').value = ''; menueSpeichern(); }
+  });
+  window.addEventListener('beforeunload', e => { if (menueTag && menueGeaendert()) e.preventDefault(); });
   $('mep-neu').addEventListener('keydown', e => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); mepHinzufuegen(); }
   });

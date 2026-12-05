@@ -2,88 +2,113 @@
 <html lang="de-CH">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Küche · Mise en place und Posten</title>
-  <link rel="stylesheet" href="css/stil.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f3d35">
+  <title>Küche · Mise en place, Posten, Menü</title>
+  <link rel="stylesheet" href="css/stil.css?v=202612050918">
 </head>
 <body>
   <header class="kopf">
-    <h1>Küche</h1>
-    <p class="demo" id="demo-hinweis" hidden>Demo: Daten nur in diesem Browser</p>
-    <button type="button" class="leise" id="abmelden" hidden>Abmelden</button>
+    <div class="kopf-innen">
+      <div class="marke">
+        <span class="marke-zeichen" aria-hidden="true">K</span>
+        <div>
+          <h1>Küche</h1>
+          <p class="untertitel">Mise en place · Posten · Menü</p>
+        </div>
+      </div>
+      <p class="demo" id="demo-hinweis" hidden>Demo: Daten nur in diesem Browser</p>
+      <button type="button" class="leise klein-knopf" id="abmelden" hidden>Abmelden</button>
+    </div>
   </header>
 
   <main>
     <section id="anmelden" hidden>
-      <form id="anmelde-form" class="karte">
+      <form id="anmelde-form" class="karte anmelde-karte">
         <h2>Anmelden</h2>
-        <label>E-Mail <input type="email" id="email" autocomplete="username" required></label>
-        <label>Passwort <input type="password" id="passwort" autocomplete="current-password" required></label>
+        <label class="feld">E-Mail <input type="email" id="email" autocomplete="username" required></label>
+        <label class="feld">Passwort <input type="password" id="passwort" autocomplete="current-password" required></label>
         <p class="fehler" id="anmelde-fehler" role="alert"></p>
         <button type="submit">Anmelden</button>
       </form>
     </section>
 
     <section id="app" hidden>
-      <nav class="reiter" role="tablist">
+      <nav class="reiter" role="tablist" aria-label="Bereiche">
         <button type="button" role="tab" data-reiter="mep" aria-selected="true">Mise en place</button>
         <button type="button" role="tab" data-reiter="posten" aria-selected="false">Posten</button>
         <button type="button" role="tab" data-reiter="menue" aria-selected="false">Menü</button>
-        <button type="button" role="tab" data-reiter="stamm" aria-selected="false">Auswahllisten</button>
+        <button type="button" role="tab" data-reiter="stamm" aria-selected="false">Listen</button>
       </nav>
       <p class="fehler" id="app-fehler" role="alert"></p>
 
       <div data-inhalt="mep">
-        <form id="mep-form" class="eingabe">
-          <textarea id="mep-neu" rows="2" placeholder="z. B. Risotto" title="Enter fügt hinzu. Mehrere Zeilen ergeben mehrere Punkte."></textarea>
+        <form id="mep-form" class="karte eingabe">
+          <textarea id="mep-neu" rows="2" placeholder="Was ist zu tun? z. B. Risotto" title="Enter fügt hinzu. Mehrere Zeilen ergeben mehrere Punkte."></textarea>
           <select id="mep-posten" aria-label="Posten für neue Punkte" title="Posten für neue Punkte"></select>
           <button type="submit">Hinzufügen</button>
         </form>
-        <p class="zaehler" id="mep-zaehler"></p>
-        <ul class="liste" id="mep-liste"></ul>
-        <button type="button" class="leise" id="mep-erledigte">Erledigte löschen</button>
+        <div class="karte liste-karte">
+          <div class="karten-kopf">
+            <h2>Mise en place</h2>
+            <span class="zaehler" id="mep-zaehler"></span>
+          </div>
+          <ul class="liste" id="mep-liste"></ul>
+          <button type="button" class="leise klein-knopf" id="mep-erledigte">Erledigte löschen</button>
+        </div>
       </div>
 
       <div data-inhalt="posten" hidden>
-        <label class="datum">Datum <input type="date" id="posten-datum"></label>
-        <p class="zaehler" id="posten-datum-text"></p>
-        <ul class="liste" id="posten-liste"></ul>
-        <div class="knopfreihe">
-          <button type="button" id="posten-neu">Zeile hinzufügen</button>
-          <button type="button" class="leise" id="posten-leeren">Leeren</button>
+        <div class="karte">
+          <div class="karten-kopf">
+            <label class="feld datum">Datum <input type="date" id="posten-datum"></label>
+            <span class="zaehler" id="posten-datum-text"></span>
+          </div>
+          <ul class="liste" id="posten-liste"></ul>
+          <div class="knopfreihe">
+            <button type="button" id="posten-neu">Zeile hinzufügen</button>
+            <button type="button" class="leise" id="posten-leeren">Leeren</button>
+          </div>
         </div>
         <datalist id="dl-posten"></datalist>
         <datalist id="dl-personen"></datalist>
       </div>
 
       <div data-inhalt="menue" hidden>
-        <label class="datum">Woche ab Montag <input type="date" id="menue-montag"></label>
-        <p class="zaehler">Gekocht wird Montag bis Donnerstag, zwei Wochen lang.</p>
-        <form id="menue-form" class="menue-einfuegen">
-          <textarea id="menue-text" rows="8" placeholder="Menü der Woche einfügen, z. B.&#10;Montag&#10;Kürbissuppe&#10;Risotto mit Steinpilzen&#10;Dienstag&#10;…"></textarea>
-          <button type="submit">Aufteilen und speichern</button>
-        </form>
-        <p class="hinweis" id="menue-hinweis" role="status"></p>
-        <div id="menue-tage" class="menue-tage"></div>
+        <div class="karte">
+          <label class="feld">Tag <select id="menue-tag"></select></label>
+          <label class="feld">Menü
+            <textarea id="menue-text" rows="9" placeholder="Menü für diesen Tag hier einfügen …"></textarea>
+          </label>
+          <div class="knopfreihe">
+            <button type="button" id="menue-speichern">Speichern</button>
+            <button type="button" class="leise" id="menue-loeschen">Löschen</button>
+            <span class="status" id="menue-status" role="status"></span>
+          </div>
+        </div>
+        <div class="karte">
+          <h2>Übersicht</h2>
+          <ul class="uebersicht" id="menue-uebersicht"></ul>
+        </div>
       </div>
 
       <div data-inhalt="stamm" hidden>
         <div class="spalten">
-          <div>
+          <div class="karte">
             <h2>Posten</h2>
             <form class="eingabe klein" data-stamm-form="posten">
               <input type="text" placeholder="z. B. Entremetier" aria-label="Neuer Posten">
               <input type="text" class="kuerzel" placeholder="E" maxlength="4" aria-label="Kürzel">
-              <button type="submit">+</button>
+              <button type="submit" aria-label="Posten hinzufügen">+</button>
             </form>
             <ul class="liste" id="stamm-posten"></ul>
-            <button type="button" class="leise" id="brigade">Brigade-Posten einfügen (KC, KS, G, SC, E, K, MP)</button>
+            <button type="button" class="leise klein-knopf" id="brigade">Brigade-Posten einfügen (KC, KS, G, SC, E, K, MP)</button>
           </div>
-          <div>
+          <div class="karte">
             <h2>Personen</h2>
             <form class="eingabe klein" data-stamm-form="personen">
               <input type="text" placeholder="z. B. Anna" aria-label="Neue Person">
-              <button type="submit">+</button>
+              <button type="submit" aria-label="Person hinzufügen">+</button>
             </form>
             <ul class="liste" id="stamm-personen"></ul>
           </div>
@@ -92,6 +117,6 @@
     </section>
   </main>
 
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/app.js?v=202612050918"></script>
 </body>
 </html>

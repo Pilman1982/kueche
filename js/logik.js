@@ -67,68 +67,31 @@ const iso = d => `${d.getFullYear()}-${zweistellig(d.getMonth() + 1)}-${zweistel
 const datumAus = text => { const [j, m, t] = text.split('-').map(Number); return new Date(j, m - 1, t, 12); };
 const plusTage = (text, n) => { const d = datumAus(text); d.setDate(d.getDate() + n); return iso(d); };
 
-/** Montag, für den man das Menü normalerweise einträgt: Mo–Do diese Woche, ab Freitag die nächste. */
-export function standardMontag(jetzt = new Date()) {
-  const tag = jetzt.getDay(); // 0 = So
-  const zumMontag = tag === 0 ? 1 : tag >= 5 ? 8 - tag : 1 - tag;
-  return iso(new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate() + zumMontag, 12));
-}
-
 /** Ältere Menütage werden gelöscht: alles vor dem Montag der Vorwoche. */
 export function aufraeumenVor(jetzt = new Date()) {
   const zurueck = (jetzt.getDay() + 6) % 7 + 7;
   return iso(new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate() - zurueck, 12));
 }
 
-/** Kochtage des Plans: Montag bis Donnerstag dieser und der nächsten Woche. */
-export function planTage(montag) {
-  return [0, 1, 2, 3, 7, 8, 9, 10].map(n => plusTage(montag, n));
+/**
+ * Kochtage zur Auswahl: Montag bis Donnerstag, drei Wochen lang, ab dieser Woche
+ * (ab Freitag ab der nächsten).
+ */
+export function menueTage(jetzt = new Date()) {
+  const tag = jetzt.getDay(); // 0 = So
+  const zumMontag = tag === 0 ? 1 : tag >= 5 ? 8 - tag : 1 - tag;
+  const montag = iso(new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate() + zumMontag, 12));
+  return [0, 7, 14].flatMap(w => [0, 1, 2, 3].map(t => plusTage(montag, w + t)));
 }
 
-// Montag = 0 … Sonntag = 6; ganze Namen und Kürzel (Mo, Mo.)
-const WOCHENTAG = { montag: 0, dienstag: 1, mittwoch: 2, donnerstag: 3, freitag: 4, samstag: 5, sonntag: 6,
-  mo: 0, di: 1, mi: 2, do: 3, fr: 4, sa: 5, so: 6 };
-// Überschrift: Wochentag als ganzes Wort, dann optional Datum, dann optional Rest (z. B. «Montag: Risotto»)
-const UEBERSCHRIFT = /^(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|mo|di|mi|do|fr|sa|so)\.?(?![\p{L}])[\s,:–-]*(?:(\d{1,2})\.(\d{1,2})\.(\d{2,4})?)?[\s,:–-]*(.*)$/iu;
+/** Vorgewählter Tag: heute, sonst der nächste Kochtag, sonst der letzte. */
+export function naechsterKochtag(tage, jetzt = new Date()) {
+  const heute = iso(jetzt);
+  return tage.find(t => t >= heute) ?? tage[tage.length - 1];
+}
 
-/**
- * Eingefügten Wochentext an den Wochentagen aufteilen.
- * Ohne Datum zählt der Wochentag ab `montag`; kommt ein früherer Wochentag wieder, beginnt die nächste Woche.
- * Liefert { tage: { 'YYYY-MM-DD': text }, ohneTag: Text vor dem ersten Wochentag }.
- */
-export function menueAufteilen(text, montag) {
-  const tage = {};
-  const davor = [];
-  let aktuell = null;
-  let woche = 0;
-  let letzter = -1;
-  for (const roh of String(text ?? '').split(/\r?\n/)) {
-    const zeile = roh.trim();
-    const m = UEBERSCHRIFT.exec(zeile);
-    if (m) {
-      const wt = WOCHENTAG[m[1].toLowerCase()];
-      if (m[2]) {
-        const basis = datumAus(montag);
-        let jahr = m[4] ? Number(m[4].length === 2 ? `20${m[4]}` : m[4]) : basis.getFullYear();
-        let d = new Date(jahr, Number(m[3]) - 1, Number(m[2]), 12);
-        // Ohne Jahr: das Jahr nehmen, das am nächsten beim gewählten Montag liegt (Dezember → Januar)
-        if (!m[4] && d - basis < -180 * 864e5) d = new Date(jahr + 1, d.getMonth(), d.getDate(), 12);
-        if (!m[4] && d - basis > 180 * 864e5) d = new Date(jahr - 1, d.getMonth(), d.getDate(), 12);
-        aktuell = iso(d);
-      } else {
-        if (wt <= letzter) woche += 1;
-        aktuell = plusTage(montag, woche * 7 + wt);
-      }
-      letzter = wt;
-      tage[aktuell] = tage[aktuell] ?? [];
-      if (m[5].trim()) tage[aktuell].push(m[5].trim());
-    } else if (aktuell) {
-      if (zeile) tage[aktuell].push(zeile);
-    } else if (zeile) {
-      davor.push(zeile);
-    }
-  }
-  const ergebnis = {};
-  for (const [tag, zeilen] of Object.entries(tage)) if (zeilen.length) ergebnis[tag] = zeilen.join('\n');
-  return { tage: ergebnis, ohneTag: davor.join('\n') };
+/** Menütext bereinigen: Zeilenenden, höchstens eine Leerzeile am Stück, Rand weg. */
+export function menueText(text) {
+  return String(text ?? '').replace(/\r\n?/g, '\n').split('\n').map(z => z.trimEnd())
+    .join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }

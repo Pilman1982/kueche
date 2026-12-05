@@ -149,5 +149,31 @@ export function erzeugeKueche(b) {
         if (Object.keys(aenderungen).length) await b.aktualisiere(aenderungen);
       },
     },
+
+    // Menü: menue/<YYYY-MM-DD>/text
+    menue: {
+      // tage: { 'YYYY-MM-DD': text }; aufraeumenVor: Tage davor werden gelöscht (optional)
+      async speichere(tage, aufraeumenVor) {
+        const aenderungen = {};
+        if (aufraeumenVor) {
+          for (const tag of Object.keys(stand().menue ?? {})) if (tag < aufraeumenVor) aenderungen[`menue/${tag}`] = null;
+        }
+        for (const [tag, text] of Object.entries(tage)) {
+          pruefeTag(tag);
+          const sauber = String(text ?? '').trim();
+          aenderungen[`menue/${tag}`] = sauber ? { text: sauber } : null;
+        }
+        if (Object.keys(aenderungen).length) await b.aktualisiere(aenderungen);
+      },
+      async setzeTag(tag, text) {
+        pruefeTag(tag);
+        const sauber = String(text ?? '').trim();
+        await b.aktualisiere({ [`menue/${tag}`]: sauber ? { text: sauber } : null });
+      },
+    },
   };
+}
+
+function pruefeTag(tag) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(tag)) throw new Error(`Ungültiger Tag: ${tag}`);
 }

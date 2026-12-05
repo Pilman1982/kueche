@@ -1,6 +1,6 @@
 // Oberfläche der Küchen-Webseite. Daten werden immer über textContent bzw. value eingesetzt, nie als HTML.
 import { erzeugeSpeicher } from './speicher.js';
-import { datumText, mepSortiert, morgenIso, nachReihenfolge, postenAuswahl, texteAusEingabe } from './logik.js';
+import { aufraeumenVor, datumText, menueAufteilen, mepSortiert, morgenIso, nachReihenfolge, planTage, postenAuswahl, standardMontag, texteAusEingabe } from './logik.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, eigenschaften = {}, ...kinder) => {
@@ -153,8 +153,44 @@ function zeichneStamm() {
   }
 }
 
+// ---------- Menü ----------
+function zeichneMenue() {
+  if (!$('menue-montag').value) $('menue-montag').value = standardMontag();
+  const montag = $('menue-montag').value;
+  const tage = planTage(montag);
+  $('menue-tage').replaceChildren(...tage.map((tag, i) => {
+    const feld = el('textarea', { rows: 3, value: stand.menue?.[tag]?.text ?? '', ariaLabel: `Menü ${datumText(tag)}`,
+      placeholder: 'kein Menü', dataset: { schluessel: `menue-${tag}` } });
+    let alt = feld.value;
+    feld.addEventListener('change', () => {
+      if (feld.value.trim() === alt.trim()) return;
+      alt = feld.value;
+      sicher(() => k.menue.setzeTag(tag, feld.value));
+    });
+    const kopf = el('h3', { textContent: datumText(tag) });
+    const box = el('div', { className: 'menue-tag' }, kopf, feld);
+    return i === 4 ? [el('p', { className: 'zaehler', textContent: 'Nächste Woche' }), box] : [box];
+  }).flat());
+}
+
+function menueEinfuegen() {
+  const montag = $('menue-montag').value || standardMontag();
+  const { tage, ohneTag } = menueAufteilen($('menue-text').value, montag);
+  const anzahl = Object.keys(tage).length;
+  if (!anzahl) {
+    $('menue-hinweis').textContent = 'Keinen Wochentag gefunden. Jeder Tag braucht eine eigene Zeile wie «Montag» oder «Di 9.12.».';
+    return;
+  }
+  sicher(async () => {
+    await k.menue.speichere(tage, aufraeumenVor());
+    $('menue-text').value = '';
+    const liste = Object.keys(tage).sort().map(t => datumText(t).replace(/^(\S{2})\S*, (\d+\.\d+\.)\d+$/, '$1 $2')).join(', ');
+    $('menue-hinweis').textContent = `Gespeichert: ${liste}` + (ohneTag ? ` Nicht übernommen (vor dem ersten Wochentag): «${ohneTag.split('\n')[0]}…»` : '');
+  });
+}
+
 function zeichne() {
-  mitFokus(() => { zeichneMep(); zeichnePosten(); zeichneStamm(); });
+  mitFokus(() => { zeichneMep(); zeichnePosten(); zeichneMenue(); zeichneStamm(); });
 }
 
 function zeigeReiter(neu) {
@@ -183,6 +219,8 @@ function angemeldet(ja) {
 function verbinden() {
   for (const knopf of document.querySelectorAll('[data-reiter]')) knopf.addEventListener('click', () => zeigeReiter(knopf.dataset.reiter));
   $('mep-form').addEventListener('submit', e => { e.preventDefault(); mepHinzufuegen(); });
+  $('menue-form').addEventListener('submit', e => { e.preventDefault(); menueEinfuegen(); });
+  $('menue-montag').addEventListener('change', () => zeichneMenue());
   $('mep-neu').addEventListener('keydown', e => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); mepHinzufuegen(); }
   });

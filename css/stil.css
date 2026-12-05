@@ -84,6 +84,8 @@ input.kuerzel { flex: 0 0 72px !important; width: 72px; text-transform: uppercas
 .knopfreihe { display: flex; gap: 8px; flex-wrap: wrap; }
 .spalten { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 @media (max-width: 560px) {
+  .reiter { gap: 0; }
+  .reiter button { padding: 0 7px; font-size: 15px; }
   .spalten { grid-template-columns: 1fr; gap: 0; }
   #mep-form { flex-wrap: wrap; }
   #mep-form textarea { flex: 1 1 100%; }
@@ -92,3 +94,12 @@ input.kuerzel { flex: 0 0 72px !important; width: 72px; text-transform: uppercas
   .liste li.posten-zeile input[type="text"] { flex: 1 1 calc(50% - 4px); }
   .posten-zeile .symbol:first-of-type { margin-left: auto; }
 }
+
+/* Menü */
+.menue-einfuegen { display: grid; gap: 8px; margin: 12px 0; }
+.menue-einfuegen button { justify-self: start; }
+.hinweis { color: var(--leise); margin: 0 0 12px; }
+.hinweis:empty { display: none; }
+.menue-tage { display: grid; gap: 12px; }
+.menue-tag h3 { font-size: 16px; margin: 0 0 4px; }
+.menue-tag textarea { min-height: 72px; }

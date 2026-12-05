@@ -74,6 +74,12 @@ export function standardMontag(jetzt = new Date()) {
   return iso(new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate() + zumMontag, 12));
 }
 
+/** Ältere Menütage werden gelöscht: alles vor dem Montag der Vorwoche. */
+export function aufraeumenVor(jetzt = new Date()) {
+  const zurueck = (jetzt.getDay() + 6) % 7 + 7;
+  return iso(new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate() - zurueck, 12));
+}
+
 /** Kochtage des Plans: Montag bis Donnerstag dieser und der nächsten Woche. */
 export function planTage(montag) {
   return [0, 1, 2, 3, 7, 8, 9, 10].map(n => plusTage(montag, n));

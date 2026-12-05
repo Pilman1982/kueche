@@ -58,3 +58,10 @@ test('Menü speichern, Tag ändern, leeren Tag löschen, alte Tage aufräumen', 
   assert.equal(k.stand().menue['2026-12-08'], undefined);
   await assert.rejects(k.menue.setzeTag('kaputt', 'x'));
 });
+
+test('Aufräumen: alles vor dem Montag der Vorwoche', async () => {
+  const { aufraeumenVor } = await import('../js/logik.js');
+  assert.equal(aufraeumenVor(new Date(2026, 11, 10, 9)), '2026-11-30'); // Mi 10.12. → Mo 30.11.
+  assert.equal(aufraeumenVor(new Date(2026, 11, 7, 9)), '2026-11-30');  // Mo 7.12.
+  assert.equal(aufraeumenVor(new Date(2026, 11, 13, 9)), '2026-11-30'); // So 13.12.
+});

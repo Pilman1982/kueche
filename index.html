@@ -28,6 +28,7 @@
       <nav class="reiter" role="tablist">
         <button type="button" role="tab" data-reiter="mep" aria-selected="true">Mise en place</button>
         <button type="button" role="tab" data-reiter="posten" aria-selected="false">Posten</button>
+        <button type="button" role="tab" data-reiter="menue" aria-selected="false">Menü</button>
         <button type="button" role="tab" data-reiter="stamm" aria-selected="false">Auswahllisten</button>
       </nav>
       <p class="fehler" id="app-fehler" role="alert"></p>
@@ -53,6 +54,17 @@
         </div>
         <datalist id="dl-posten"></datalist>
         <datalist id="dl-personen"></datalist>
+      </div>
+
+      <div data-inhalt="menue" hidden>
+        <label class="datum">Woche ab Montag <input type="date" id="menue-montag"></label>
+        <p class="zaehler">Gekocht wird Montag bis Donnerstag, zwei Wochen lang.</p>
+        <form id="menue-form" class="menue-einfuegen">
+          <textarea id="menue-text" rows="8" placeholder="Menü der Woche einfügen, z. B.&#10;Montag&#10;Kürbissuppe&#10;Risotto mit Steinpilzen&#10;Dienstag&#10;…"></textarea>
+          <button type="submit">Aufteilen und speichern</button>
+        </form>
+        <p class="hinweis" id="menue-hinweis" role="status"></p>
+        <div id="menue-tage" class="menue-tage"></div>
       </div>
 
       <div data-inhalt="stamm" hidden>
